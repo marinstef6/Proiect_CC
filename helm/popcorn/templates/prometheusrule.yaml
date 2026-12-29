@@ -1,0 +1,29 @@
+{{- if .Values.monitoring.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: popcorn-alerts
+  namespace: {{ .Release.Namespace }}
+  labels:
+    release: {{ .Values.monitoring.releaseLabel }}
+spec:
+  groups:
+    - name: popcorn.rules
+      rules:
+        - alert: PopcornHighErrorRate
+          expr: (sum(rate(http_errors_total[1m])) / sum(rate(http_requests_total[1m]))) > 0.05
+          for: 30s
+          labels:
+            severity: critical
+          annotations:
+            summary: "Rată ridicată de erori 5xx în Popcorn în Acțiune"
+            description: "Peste 5% din cereri returnează eroare 5xx în ultimul minut."
+        - alert: PopcornHighLatencyP95
+          expr: histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[2m])) by (le)) > 0.5
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Latență p95 peste SLO (500ms)"
+            description: "Latența p95 a backend-ului a depășit 0.5s."
+{{- end }}

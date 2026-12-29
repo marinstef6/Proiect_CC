@@ -1,0 +1,81 @@
+{
+    "title": "Popcorn in Actiune - Overview",
+    "schemaVersion": 39,
+    "version": 1,
+    "panels": [
+        {
+            "id": 1,
+            "type": "timeseries",
+            "title": "Cereri pe secundă (RPS)",
+            "gridPos": {
+                "h": 8,
+                "w": 12,
+                "x": 0,
+                "y": 0
+            },
+            "targets": [
+                {
+                    "expr": "sum(rate(http_requests_total[1m])) by (endpoint)",
+                    "refId": "A"
+                }
+            ]
+        },
+        {
+            "id": 2,
+            "type": "timeseries",
+            "title": "Latență p95 (secunde) - SLO < 0.5s",
+            "gridPos": {
+                "h": 8,
+                "w": 12,
+                "x": 12,
+                "y": 0
+            },
+            "targets": [
+                {
+                    "expr": "histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[1m])) by (le))",
+                    "refId": "A"
+                }
+            ]
+        },
+        {
+            "id": 3,
+            "type": "timeseries",
+            "title": "Rata de erori 5xx (%)",
+            "gridPos": {
+                "h": 8,
+                "w": 12,
+                "x": 0,
+                "y": 8
+            },
+            "targets": [
+                {
+                    "expr": "100 * (sum(rate(http_errors_total[1m])) / sum(rate(http_requests_total[1m])))",
+                    "refId": "A"
+                }
+            ]
+        },
+        {
+            "id": 4,
+            "type": "stat",
+            "title": "Total camere & voturi",
+            "gridPos": {
+                "h": 8,
+                "w": 12,
+                "x": 12,
+                "y": 8
+            },
+            "targets": [
+                {
+                    "expr": "popcorn_rooms_created_total",
+                    "legendFormat": "Camere",
+                    "refId": "A"
+                },
+                {
+                    "expr": "popcorn_votes_total",
+                    "legendFormat": "Voturi",
+                    "refId": "B"
+                }
+            ]
+        }
+    ]
+}

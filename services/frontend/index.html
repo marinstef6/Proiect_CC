@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ro">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Popcorn în Acțiune</title>
+    <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>🍿 Popcorn în Acțiune</h1>
+            <p>Creează o cameră, propune filme, votează și alege câștigătorul!</p>
+            <span id="version-badge" class="badge">Se conectează...</span>
+        </header>
+
+        <section class="card" id="entry-section">
+            <h2>Începe o seară de film</h2>
+            <div class="row">
+                <input id="new-room-name" type="text" placeholder="Nume cameră (ex: Vineri cu gașca)" />
+                <button onclick="createRoom()">Creează cameră</button>
+            </div>
+            <div class="divider">sau</div>
+            <div class="row">
+                <input id="join-room-code" type="text" placeholder="Cod cameră (ex: ABC123)" maxlength="6" />
+                <button class="secondary" onclick="joinRoom()">Intră în cameră</button>
+            </div>
+            <p id="entry-error" class="error"></p>
+        </section>
+
+        <section class="card hidden" id="room-section">
+            <div class="room-header">
+                <div>
+                    <h2 id="room-title">Cameră</h2>
+                    <p>Cod cameră: <strong id="room-code-display"></strong></p>
+                </div>
+                <div>
+                    <button class="secondary" onclick="refreshRoom()">↻ Reîncarcă</button>
+                    <button class="secondary" onclick="leaveRoom()">Ieși</button>
+                </div>
+            </div>
+
+            <div id="winner-box" class="winner hidden">
+                🏆 Filmul câștigător acum: <strong id="winner-title"></strong> (<span id="winner-votes"></span> voturi)
+            </div>
+
+            <div class="row">
+                <input id="new-movie-title" type="text" placeholder="Titlu film (ex: Interstellar)" />
+                <button onclick="addMovie()">Adaugă film</button>
+            </div>
+            <p id="room-error" class="error"></p>
+
+            <ul id="movies-list" class="movies-list"></ul>
+        </section>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+
+</html>

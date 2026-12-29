@@ -1,0 +1,12 @@
+﻿apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: popcorn-config
+  namespace: {{ .Release.Namespace }}
+data:
+  DB_HOST: "postgres"
+  DB_PORT: "{{ .Values.postgres.port }}"
+  DB_NAME: "{{ .Values.postgres.dbName }}"
+  DB_USER: "{{ .Values.postgres.dbUser }}"
+  APP_VERSION: "{{ .Values.backend.appVersion }}"
+  FAULT_MODE: "{{ .Values.backend.faultMode }}"

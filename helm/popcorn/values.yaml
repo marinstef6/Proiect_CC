@@ -1,0 +1,56 @@
+﻿namespace: popcorn
+
+backend:
+  replicaCount: 2
+  image:
+    repository: popcorn-backend
+    tag: "1.0.0"
+    pullPolicy: IfNotPresent
+  port: 8000
+  appVersion: "1.0.0"
+  faultMode: "none"
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 300m
+      memory: 256Mi
+  hpa:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 6
+    targetCPUUtilizationPercentage: 50
+
+frontend:
+  replicaCount: 1
+  image:
+    repository: popcorn-frontend
+    tag: "1.0.0"
+    pullPolicy: IfNotPresent
+  port: 8080
+  service:
+    type: NodePort
+    nodePort: 30080
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 150m
+      memory: 128Mi
+
+postgres:
+  image:
+    repository: postgres
+    tag: "16-alpine"
+    pullPolicy: IfNotPresent
+  dbName: popcorn
+  dbUser: popcorn
+  dbPassword: "popcorn-demo-password"
+  storageSize: 1Gi
+  port: 5432
+
+monitoring:
+  enabled: true
+  releaseLabel: kube-prometheus-stack
