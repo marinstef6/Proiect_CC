@@ -14,6 +14,10 @@ spec:
       labels:
         app: postgres
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 70
+        runAsGroup: 70
       containers:
         - name: postgres
           image: "{{ .Values.postgres.image.repository }}:{{ .Values.postgres.image.tag }}"
@@ -36,6 +40,31 @@ spec:
                 secretKeyRef:
                   name: popcorn-secret
                   key: DB_PASSWORD
+          securityContext:
+            allowPrivilegeEscalation: false
+          resources:
+            {{- toYaml .Values.postgres.resources | nindent 12 }}
+          readinessProbe:
+            exec:
+              command:
+                - pg_isready
+                - -U
+                - {{ .Values.postgres.dbUser | quote }}
+                - -d
+                - {{ .Values.postgres.dbName | quote }}
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command:
+                - pg_isready
+                - -U
+                - {{ .Values.postgres.dbUser | quote }}
+                - -d
+                - {{ .Values.postgres.dbName | quote }}
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            failureThreshold: 5
           volumeMounts:
             - name: postgres-data
               mountPath: /var/lib/postgresql/data

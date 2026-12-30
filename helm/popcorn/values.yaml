@@ -50,6 +50,13 @@ postgres:
   dbPassword: "popcorn-demo-password"
   storageSize: 1Gi
   port: 5432
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
 
 monitoring:
   enabled: true

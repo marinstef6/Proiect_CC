@@ -1,12 +1,17 @@
 {
     "title": "Popcorn in Actiune - Overview",
     "schemaVersion": 39,
-    "version": 1,
+    "version": 2,
+    "refresh": "5s",
+    "time": {
+        "from": "now-5m",
+        "to": "now"
+    },
     "panels": [
         {
             "id": 1,
             "type": "timeseries",
-            "title": "Cereri pe secundă (RPS)",
+            "title": "Cereri pe secunda (RPS)",
             "gridPos": {
                 "h": 8,
                 "w": 12,
@@ -15,7 +20,8 @@
             },
             "targets": [
                 {
-                    "expr": "sum(rate(http_requests_total[1m])) by (endpoint)",
+                    "expr": "sum(rate(http_requests_total{namespace=\"popcorn\",job=\"backend\"}[1m]))",
+                    "legendFormat": "RPS",
                     "refId": "A"
                 }
             ]
@@ -23,7 +29,7 @@
         {
             "id": 2,
             "type": "timeseries",
-            "title": "Latență p95 (secunde) - SLO < 0.5s",
+            "title": "Latenta p95 (secunde) - SLO < 0.5s",
             "gridPos": {
                 "h": 8,
                 "w": 12,
@@ -32,7 +38,8 @@
             },
             "targets": [
                 {
-                    "expr": "histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[1m])) by (le))",
+                    "expr": "histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket{namespace=\"popcorn\",job=\"backend\"}[1m])) by (le))",
+                    "legendFormat": "Latenta p95",
                     "refId": "A"
                 }
             ]
@@ -49,7 +56,8 @@
             },
             "targets": [
                 {
-                    "expr": "100 * (sum(rate(http_errors_total[1m])) / sum(rate(http_requests_total[1m])))",
+                    "expr": "100 * ((sum(rate(http_errors_total{namespace=\"popcorn\",job=\"backend\"}[1m])) or vector(0)) / (sum(rate(http_requests_total{namespace=\"popcorn\",job=\"backend\"}[1m])) > 0))",
+                    "legendFormat": "Erori 5xx (%)",
                     "refId": "A"
                 }
             ]
@@ -57,7 +65,7 @@
         {
             "id": 4,
             "type": "stat",
-            "title": "Total camere & voturi",
+            "title": "Camere create si voturi - contoare curente",
             "gridPos": {
                 "h": 8,
                 "w": 12,
@@ -66,12 +74,12 @@
             },
             "targets": [
                 {
-                    "expr": "popcorn_rooms_created_total",
+                    "expr": "sum(popcorn_rooms_created_total{namespace=\"popcorn\",job=\"backend\"})",
                     "legendFormat": "Camere",
                     "refId": "A"
                 },
                 {
-                    "expr": "popcorn_votes_total",
+                    "expr": "sum(popcorn_votes_total{namespace=\"popcorn\",job=\"backend\"})",
                     "legendFormat": "Voturi",
                     "refId": "B"
                 }

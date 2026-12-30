@@ -1,15 +1,28 @@
-# SLO: În timpul unui test de 5 minute, >= 99% dintre cereri să fie fără eroare 5xx
-# și latența p95 să fie sub 500ms (0.5s).
+# SLO:
+# Minimum 99% dintre cereri fara erori 5xx
+# Latenta p95 sub 500ms (0.5s)
+# Fereastra de evaluare: 5 minute
 
 # SLI 1: Rata de succes (Availability)
-1 - (sum(rate(http_errors_total[5m])) / sum(rate(http_requests_total[5m])))
+1 - (
+  (sum(rate(http_errors_total{namespace="popcorn",job="backend"}[5m])) or vector(0))
+  /
+  (sum(rate(http_requests_total{namespace="popcorn",job="backend"}[5m])) > 0)
+)
 
-# SLI 2: Latența p95 (secunde)
-histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[5m])) by (le))
+# SLI 2: Latenta p95 (secunde)
+histogram_quantile(
+  0.95,
+  sum(rate(http_request_duration_seconds_bucket{namespace="popcorn",job="backend"}[5m])) by (le)
+)
 
-# Metrici de business:
-# Camere create (total)
-popcorn_rooms_created_total
+# Metrici de business
 
-# Voturi înregistrate pe minut
-rate(popcorn_votes_total[1m]) * 60
+# Camere create - contoare curente agregate
+sum(popcorn_rooms_created_total{namespace="popcorn",job="backend"})
+
+# Voturi - contoare curente agregate
+sum(popcorn_votes_total{namespace="popcorn",job="backend"})
+
+# Voturi pe minut
+sum(rate(popcorn_votes_total{namespace="popcorn",job="backend"}[1m])) * 60
