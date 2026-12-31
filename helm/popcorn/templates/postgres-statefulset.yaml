@@ -18,6 +18,26 @@ spec:
         runAsNonRoot: true
         runAsUser: 70
         runAsGroup: 70
+
+      initContainers:
+        - name: init-postgres-permissions
+          image: "{{ .Values.postgres.image.repository }}:{{ .Values.postgres.image.tag }}"
+          imagePullPolicy: {{ .Values.postgres.image.pullPolicy }}
+          command:
+            - sh
+            - -c
+            - |
+              chown 70:70 /var/lib/postgresql/data &&
+              chmod 700 /var/lib/postgresql/data
+          securityContext:
+            runAsUser: 0
+            runAsGroup: 0
+            runAsNonRoot: false
+            allowPrivilegeEscalation: false
+          volumeMounts:
+            - name: postgres-data
+              mountPath: /var/lib/postgresql/data
+
       containers:
         - name: postgres
           image: "{{ .Values.postgres.image.repository }}:{{ .Values.postgres.image.tag }}"
@@ -38,41 +58,25 @@ spec:
             - name: POSTGRES_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: popcorn-secret
+                  name: {{ .Values.postgres.existingSecret }}
                   key: DB_PASSWORD
           securityContext:
             allowPrivilegeEscalation: false
           resources:
             {{- toYaml .Values.postgres.resources | nindent 12 }}
           readinessProbe:
-            exec:
-              command:
-                - pg_isready
-                - -U
-                - {{ .Values.postgres.dbUser | quote }}
-                - -d
-                - {{ .Values.postgres.dbName | quote }}
-            initialDelaySeconds: 5
-            periodSeconds: 5
+            {{- toYaml .Values.probes.postgres.readiness | nindent 12 }}
           livenessProbe:
-            exec:
-              command:
-                - pg_isready
-                - -U
-                - {{ .Values.postgres.dbUser | quote }}
-                - -d
-                - {{ .Values.postgres.dbName | quote }}
-            initialDelaySeconds: 30
-            periodSeconds: 10
-            failureThreshold: 5
+            {{- toYaml .Values.probes.postgres.liveness | nindent 12 }}
           volumeMounts:
             - name: postgres-data
               mountPath: /var/lib/postgresql/data
+
   volumeClaimTemplates:
     - metadata:
         name: postgres-data
       spec:
-        accessModes: [ "ReadWriteOnce" ]
+        accessModes: ["ReadWriteOnce"]
         resources:
           requests:
             storage: {{ .Values.postgres.storageSize }}

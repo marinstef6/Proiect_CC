@@ -1,0 +1,9 @@
+backend:
+  image:
+    tag: "1.0.1"
+  appVersion: "1.0.1"
+  faultMode: "none"
+
+frontend:
+  image:
+    tag: "1.0.1"

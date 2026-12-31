@@ -17,6 +17,8 @@ spec:
       app: backend
   template:
     metadata:
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
       labels:
         app: backend
     spec:
@@ -37,21 +39,13 @@ spec:
             - name: DB_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: popcorn-secret
+                  name: {{ .Values.postgres.existingSecret }}
                   key: DB_PASSWORD
           securityContext:
             allowPrivilegeEscalation: false
           resources:
             {{- toYaml .Values.backend.resources | nindent 12 }}
           readinessProbe:
-            httpGet:
-              path: /health/ready
-              port: {{ .Values.backend.port }}
-            initialDelaySeconds: 5
-            periodSeconds: 5
+            {{- toYaml .Values.probes.backend.readiness | nindent 12 }}
           livenessProbe:
-            httpGet:
-              path: /health/live
-              port: {{ .Values.backend.port }}
-            initialDelaySeconds: 10
-            periodSeconds: 10
+            {{- toYaml .Values.probes.backend.liveness | nindent 12 }}

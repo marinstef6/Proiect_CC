@@ -29,16 +29,6 @@ spec:
           resources:
             {{- toYaml .Values.frontend.resources | nindent 12 }}
           readinessProbe:
-            httpGet:
-              path: /
-              port: {{ .Values.frontend.port }}
-            initialDelaySeconds: 3
-            periodSeconds: 5
+            {{- toYaml .Values.probes.frontend.readiness | nindent 12 }}
           livenessProbe:
-            httpGet:
-              path: /
-              port: {{ .Values.frontend.port }}
-            initialDelaySeconds: 10
-            periodSeconds: 10
-            timeoutSeconds: 2
-            failureThreshold: 3
+            {{- toYaml .Values.probes.frontend.liveness | nindent 12 }}

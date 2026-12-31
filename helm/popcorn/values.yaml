@@ -3,11 +3,11 @@
 backend:
   replicaCount: 2
   image:
-    repository: popcorn-backend
-    tag: "1.0.0"
+    repository: stefania6/popcorn-backend
+    tag: "1.0.2"
     pullPolicy: IfNotPresent
   port: 8000
-  appVersion: "1.0.0"
+  appVersion: "1.0.2"
   faultMode: "none"
   resources:
     requests:
@@ -25,8 +25,8 @@ backend:
 frontend:
   replicaCount: 1
   image:
-    repository: popcorn-frontend
-    tag: "1.0.0"
+    repository: stefania6/popcorn-frontend
+    tag: "1.0.2"
     pullPolicy: IfNotPresent
   port: 8080
   service:
@@ -47,7 +47,7 @@ postgres:
     pullPolicy: IfNotPresent
   dbName: popcorn
   dbUser: popcorn
-  dbPassword: "popcorn-demo-password"
+  existingSecret: popcorn-db-credentials
   storageSize: 1Gi
   port: 5432
   resources:
@@ -61,3 +61,53 @@ postgres:
 monitoring:
   enabled: true
   releaseLabel: kube-prometheus-stack
+
+probes:
+  backend:
+    readiness:
+      httpGet:
+        path: /health/ready
+        port: http
+      initialDelaySeconds: 5
+      periodSeconds: 5
+    liveness:
+      httpGet:
+        path: /health/live
+        port: http
+      initialDelaySeconds: 10
+      periodSeconds: 10
+
+  frontend:
+    readiness:
+      httpGet:
+        path: /
+        port: http
+      initialDelaySeconds: 3
+      periodSeconds: 5
+    liveness:
+      httpGet:
+        path: /
+        port: http
+      initialDelaySeconds: 10
+      periodSeconds: 10
+      timeoutSeconds: 2
+      failureThreshold: 3
+
+  postgres:
+    readiness:
+      exec:
+        command:
+          - sh
+          - -c
+          - 'pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+      initialDelaySeconds: 5
+      periodSeconds: 5
+    liveness:
+      exec:
+        command:
+          - sh
+          - -c
+          - 'pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+      initialDelaySeconds: 30
+      periodSeconds: 10
+      failureThreshold: 5

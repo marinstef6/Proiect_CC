@@ -1,30 +1,28 @@
 #!/usr/bin/env bash
-
-set -e
+set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-MODE="${1:-on}"
-
-case "$MODE" in
+case "${1:-on}" in
     on)
-        echo "Activez scenariul controlat de defect..."
         VALUES="helm/popcorn/values-incident.yaml"
+        echo "Activez scenariul de defect..."
         ;;
     off)
-        echo "Dezactivez defectul..."
         VALUES="helm/popcorn/values-demo.yaml"
+        echo "Dezactivez scenariul de defect..."
         ;;
     *)
-        echo "Utilizare: $0 [on|off]"
+        echo "Utilizare: $0 on|off"
         exit 1
         ;;
 esac
 
 helm upgrade popcorn ./helm/popcorn \
-    --namespace popcorn \
+    -n popcorn \
+    --reuse-values \
     -f "$VALUES" \
-    --set monitoring.enabled=true \
     --wait --timeout 5m
 
-echo "Operatiune finalizata."
+kubectl exec -n popcorn deployment/backend -- \
+    printenv FAULT_MODE APP_VERSION

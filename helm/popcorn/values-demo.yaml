@@ -1,4 +1,4 @@
 ﻿backend:
   replicaCount: 2
   faultMode: "none"
-  appVersion: "1.0.0"
+  appVersion: "1.0.2"

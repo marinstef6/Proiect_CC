@@ -1,0 +1,30 @@
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Dependencies
+node_modules/
+
+# Sensitive files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+kubeconfig
+
+# Temporary files
+*.swp
+*.save
+*.bak
+*~
+*:Zone.Identifier
+
+# Generated files
+*.zip
+*.log
+.DS_Store
+Thumbs.db

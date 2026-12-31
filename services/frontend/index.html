@@ -4,59 +4,405 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="referrer" content="no-referrer" />
     <title>Popcorn în Acțiune</title>
     <link rel="stylesheet" href="style.css" />
 </head>
 
 <body>
     <div class="container">
-        <header>
+
+        <!-- Header -->
+        <header class="site-header">
             <h1>🍿 Popcorn în Acțiune</h1>
-            <p>Creează o cameră, propune filme, votează și alege câștigătorul!</p>
-            <span id="version-badge" class="badge">Se conectează...</span>
+            <p>Propune filme, votează cu prietenii și alege filmul serii!</p>
+
+            <span id="version-badge" class="badge">
+                Se conectează...
+            </span>
         </header>
 
-        <section class="card" id="entry-section">
+        <!-- Pagina principala -->
+        <section class="card entry-card" id="entry-section">
+
             <h2>Începe o seară de film</h2>
-            <div class="row">
-                <input id="new-room-name" type="text" placeholder="Nume cameră (ex: Vineri cu gașca)" />
-                <button onclick="createRoom()">Creează cameră</button>
+
+            <!-- Nickname participant -->
+            <div class="field nickname-field">
+
+                <label for="participant-name">
+                    Cum te numești?
+                </label>
+
+                <input
+                    id="participant-name"
+                    type="text"
+                    placeholder="Nickname-ul tău"
+                    maxlength="40"
+                    autocomplete="nickname"
+                    required
+                />
+
             </div>
+
+            <!-- Creare camera -->
+            <form class="row" id="create-form">
+
+                <input
+                    id="new-room-name"
+                    type="text"
+                    aria-label="Nume cameră"
+                    placeholder="Numele camerei (ex: Seara de film)"
+                    maxlength="120"
+                    required
+                />
+
+                <button id="create-button" type="submit">
+                    Creează cameră
+                </button>
+
+            </form>
+
             <div class="divider">sau</div>
-            <div class="row">
-                <input id="join-room-code" type="text" placeholder="Cod cameră (ex: ABC123)" maxlength="6" />
-                <button class="secondary" onclick="joinRoom()">Intră în cameră</button>
-            </div>
-            <p id="entry-error" class="error"></p>
+
+            <!-- Intrare camera -->
+            <form class="row" id="join-form">
+
+                <input
+                    id="join-room-code"
+                    type="text"
+                    aria-label="Cod cameră"
+                    placeholder="Cod cameră (ex: ABC123)"
+                    maxlength="6"
+                    required
+                />
+
+                <button
+                    id="join-button"
+                    class="secondary"
+                    type="submit">
+                    Intră în cameră
+                </button>
+
+            </form>
+
+            <p id="entry-error" class="error" role="alert"></p>
+
         </section>
 
-        <section class="card hidden" id="room-section">
-            <div class="room-header">
-                <div>
-                    <h2 id="room-title">Cameră</h2>
-                    <p>Cod cameră: <strong id="room-code-display"></strong></p>
+        <!-- Camera de votare -->
+        <section id="room-section" class="hidden">
+
+            <!-- Informatii camera -->
+            <div class="card room-top">
+
+                <div class="room-header">
+
+                    <div>
+
+                        <h2 id="room-title">Cameră</h2>
+
+                        <div class="room-meta">
+
+                            <span class="code-label">
+                                Cod: <strong id="room-code-display"></strong>
+                            </span>
+
+                            <span id="role-badge" class="badge"></span>
+
+                        </div>
+
+                    </div>
+
+                    <button
+                        class="secondary"
+                        id="leave-button"
+                        type="button">
+                        Ieși
+                    </button>
+
                 </div>
-                <div>
-                    <button class="secondary" onclick="refreshRoom()">↻ Reîncarcă</button>
-                    <button class="secondary" onclick="leaveRoom()">Ieși</button>
+
+                <!-- Invitare prieteni -->
+                <div class="row actions">
+
+                    <button
+                        class="secondary"
+                        id="copy-code"
+                        type="button">
+                        📋 Copiază codul
+                    </button>
+
+                    <button
+                        class="secondary"
+                        id="copy-link"
+                        type="button">
+                        🔗 Distribuie linkul
+                    </button>
+
+                    <button
+                        class="secondary"
+                        id="refresh-button"
+                        type="button">
+                        ↻ Reîncarcă
+                    </button>
+
                 </div>
+
+                <!-- Status camera -->
+                <div class="room-status">
+
+                    <span id="round-display"></span>
+
+                    <span id="voting-status" class="badge"></span>
+
+                    <span
+                        class="live-label"
+                        id="poll-status"
+                        aria-live="polite">
+                        Actualizare automată
+                    </span>
+
+                </div>
+
             </div>
 
-            <div id="winner-box" class="winner hidden">
-                🏆 Filmul câștigător acum: <strong id="winner-title"></strong> (<span id="winner-votes"></span> voturi)
+            <!-- Mesaj pentru camerele vechi -->
+            <p id="legacy-note" class="notice hidden">
+                Această cameră a fost creată într-o versiune anterioară
+                și este disponibilă doar pentru consultare.
+            </p>
+
+            <!-- Continut camera -->
+            <div class="room-layout">
+
+                <!-- Sectiune participanti -->
+                <aside id="participants-panel" class="card participants-card">
+
+                    <h2>👥 Participanți</h2>
+
+                    <p
+                        id="participant-progress-text"
+                        class="muted"
+                        aria-live="polite">
+                        0 din 0 participanți au votat
+                    </p>
+
+                    <progress
+                        id="participant-progress"
+                        max="1"
+                        value="0"
+                        aria-label="Progresul votării">
+                    </progress>
+
+                    <ul
+                        id="participants-list"
+                        class="participants-list">
+                    </ul>
+
+                </aside>
+
+                <!-- Sectiune principala -->
+                <main class="room-main">
+
+                    <section class="card movies-card">
+
+                        <!-- Castigator -->
+                        <div
+                            id="winner-box"
+                            class="winner hidden"
+                            aria-live="polite">
+
+                            <span id="winner-label"></span>
+
+                            <strong id="winner-title"></strong>
+
+                            (<span id="winner-votes"></span> voturi)
+
+                        </div>
+
+                        <!-- Mesaj egalitate -->
+                        <div
+                            id="tie-box"
+                            class="notice hidden"
+                            aria-live="polite">
+                        </div>
+
+                        <!-- Formular adaugare film -->
+                        <form id="movie-form" class="movie-form">
+
+                            <h2>🎬 Propune un film</h2>
+
+                            <!-- Titlu film -->
+                            <div class="field">
+
+                                <label for="new-movie-title">
+                                    Titlu
+                                </label>
+
+                                <input
+                                    id="new-movie-title"
+                                    type="text"
+                                    placeholder="Ex: Interstellar"
+                                    maxlength="150"
+                                    required
+                                />
+
+                            </div>
+
+                            <!-- Detalii film -->
+                            <div class="movie-fields">
+
+                                <!-- Gen film -->
+                                <div class="field">
+
+                                    <label for="movie-genre">
+                                        Gen
+                                    </label>
+
+                                    <select id="movie-genre">
+
+                                        <option value="">
+                                            Alege genul
+                                        </option>
+
+                                        <option>Acțiune</option>
+                                        <option>Aventură</option>
+                                        <option>Comedie</option>
+                                        <option>Dramă</option>
+                                        <option>Fantasy</option>
+                                        <option>Horror</option>
+                                        <option>Romantic</option>
+                                        <option>SF</option>
+                                        <option>Thriller</option>
+                                        <option>Animație</option>
+                                        <option>Documentar</option>
+                                        <option>Altele</option>
+
+                                    </select>
+
+                                </div>
+
+                                <!-- An lansare -->
+                                <div class="field">
+
+                                    <label for="movie-year">
+                                        An
+                                    </label>
+
+                                    <input
+                                        id="movie-year"
+                                        type="number"
+                                        placeholder="2014"
+                                        min="1888"
+                                        max="2100"
+                                        step="1"
+                                    />
+
+                                </div>
+
+                                <!-- Durata film -->
+                                <div class="field">
+
+                                    <label for="movie-duration">
+                                        Durată (minute)
+                                    </label>
+
+                                    <input
+                                        id="movie-duration"
+                                        type="number"
+                                        placeholder="169"
+                                        min="1"
+                                        max="1000"
+                                        step="1"
+                                    />
+
+                                </div>
+
+                            </div>
+
+                            <!-- Afis film -->
+                            <div class="field">
+
+                                <label for="movie-poster">
+                                    Link afiș (opțional)
+                                </label>
+
+                                <input
+                                    id="movie-poster"
+                                    type="url"
+                                    placeholder="https://..."
+                                    maxlength="1000"
+                                />
+
+                            </div>
+
+                            <button
+                                id="add-movie-button"
+                                type="submit">
+                                + Adaugă film
+                            </button>
+
+                        </form>
+
+                        <!-- Filme propuse -->
+                        <h2 class="movies-heading">
+                            Filme propuse
+                        </h2>
+
+                        <p id="vote-hint" class="muted"></p>
+
+                        <!-- Mesaje -->
+                        <p
+                            id="room-error"
+                            class="error"
+                            role="alert">
+                        </p>
+
+                        <p
+                            id="room-message"
+                            class="success-message"
+                            role="status">
+                        </p>
+
+                        <!-- Lista filmelor -->
+                        <ul
+                            id="movies-list"
+                            class="movies-list">
+                        </ul>
+
+                        <!-- Actiuni disponibile doar gazdei -->
+                        <div
+                            id="host-controls"
+                            class="host-controls hidden">
+
+                            <button
+                                id="close-voting-button"
+                                type="button">
+                                🔒 Închide votarea
+                            </button>
+
+                            <button
+                                id="new-round-button"
+                                class="secondary"
+                                type="button">
+                                🔄 Începe o rundă nouă
+                            </button>
+
+                        </div>
+
+                    </section>
+
+                </main>
+
             </div>
 
-            <div class="row">
-                <input id="new-movie-title" type="text" placeholder="Titlu film (ex: Interstellar)" />
-                <button onclick="addMovie()">Adaugă film</button>
-            </div>
-            <p id="room-error" class="error"></p>
-
-            <ul id="movies-list" class="movies-list"></ul>
         </section>
+
     </div>
 
     <script src="app.js"></script>
+
 </body>
 
 </html>
