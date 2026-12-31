@@ -1,5 +1,7 @@
-// Marin Stefania-Florentina, EGOV1-A
-// Purdel Richard-Iulian, EGOV1-A
+Marin Stefania-Florentina, EGOV1-A
+
+Purdel Richard-Iulian, EGOV1-A 
+
 
 # Popcorn in Actiune – Batalia filmelor!
 
@@ -949,7 +951,6 @@ Marin Stefania-Florentina:
 - Integrarea si testarea observabilitatii cu Prometheus si Grafana.
 - Testarea autoscaling-ului, SLI/SLO si a scenariului controlat de defect.
 - Automatizarea testarii si validarea instalarii de la zero.
-
 
 Purdel Richard-Iulian:
 - Dezvoltarea frontend-ului.
