@@ -8,7 +8,7 @@ Purdel Richard-Iulian, EGOV1-A
 **Disciplina:** Cloud Computing  
 **Versiune aplicatie:** 1.0.2  
 **Tag versiune finala:** v1.0.2  
-**Repository:** [Link repository GitHub]
+**Repository:** [https://github.com/marinstef6/Proiect_CC]
 
 ## 1. Descrierea proiectului
 
