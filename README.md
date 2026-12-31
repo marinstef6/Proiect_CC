@@ -1,21 +1,31 @@
-# Marin Stefania-Florentina, EGOV1-A
-# Purdel Richard-Iulian, EGOV1-A
+// Marin Stefania-Florentina, EGOV1-A
+// Purdel Richard-Iulian, EGOV1-A
 
 # Popcorn in Actiune – Batalia filmelor!
 
+**Disciplina:** Cloud Computing  
+**Versiune aplicatie:** 1.0.2  
+**Tag versiune finala:** v1.0.2  
+**Repository:** [Link repository GitHub]
+
 ## 1. Descrierea proiectului
 
-Popcorn in Actiune este o aplicatie web care faciliteaza alegerea
-unui film in cadrul unui grup de prieteni. Utilizatorii pot crea
-camere virtuale, invita participanti, propune filme si vota
-optiunile preferate. Aplicatia gestioneaza automat voturile
-si determina filmul castigator.
+Popcorn in Actiune este o aplicatie web care faciliteaza alegerea unui film
+in cadrul unui grup de prieteni. Utilizatorii pot crea camere virtuale,
+invita participanti, propune filme si vota optiunile preferate.
+Aplicatia gestioneaza automat voturile si determina filmul castigator.
 
-Proiectul demonstreaza utilizarea tehnologiilor cloud-native
-pentru containerizare, orchestrare, autoscaling, persistenta
-datelor, observabilitate si gestionarea incidentelor.
+Proiectul demonstreaza utilizarea tehnologiilor cloud-native pentru:
 
-Versiunea finala: 1.0.2
+- Arhitectura distribuita.
+- Containerizare cu Docker.
+- Orchestrare cu Kubernetes.
+- Packaging si gestionarea versiunilor cu Helm.
+- Persistenta datelor.
+- Securitate de baza.
+- Observabilitate cu Prometheus si Grafana.
+- Scalare automata.
+- Gestionarea incidentelor si revenirea la o configuratie functionala.
 
 ## 2. Functionalitati
 
@@ -34,94 +44,107 @@ Versiunea finala: 1.0.2
 - Determinarea castigatorului si rezolvarea egalitatilor.
 - Initierea unei noi runde de votare.
 
-## 3. Arhitectura
+## 3. Arhitectura aplicatiei
 
-Aplicatia utilizeaza o arhitectura cu trei componente:
+Aplicatia utilizeaza o arhitectura distribuita cu trei componente principale:
 
 | Componenta | Tehnologie | Responsabilitate |
 |---|---|---|
 | Frontend | HTML, CSS, JavaScript, Nginx | Interactiunea cu utilizatorii |
-| Backend | Python, FastAPI | Gestionarea camerelor, participantilor si voturilor |
+| Backend | Python 3.11, FastAPI | Gestionarea camerelor, participantilor, filmelor si voturilor |
 | Database | PostgreSQL 16 | Stocarea persistenta a datelor |
 
-Comunicarea dintre frontend si backend se realizeaza prin HTTP REST API.
-Backend-ul comunica cu PostgreSQL pentru stocarea si accesarea datelor.
+Frontend-ul si backend-ul sunt dezvoltate si containerizate independent,
+fiind instalate prin resurse Kubernetes separate.
 
-Componentele sunt orchestrate prin Kubernetes si configurate prin Helm.
+PostgreSQL este utilizat ca sistem de stocare existent.
 
-### Diagrama de arhitectura
+### 3.1. Diagrama de arhitectura
 
 ![Diagrama de arhitectura](docs/architecture.png)
 
-### Configuratie Kubernetes
+### 3.2. Fluxul functional
 
-- Frontend Deployment: 1 replica.
-- Backend Deployment: minimum 2 si maximum 6 replici.
-- PostgreSQL StatefulSet: 1 replica.
-- Frontend Service: NodePort 30080.
-- Backend Service: ClusterIP, port 8000.
-- PostgreSQL Service: port 5432.
-- PersistentVolumeClaim: 1 Gi.
-- ConfigMap pentru configuratia aplicatiei.
-- Secret extern pentru parola bazei de date.
-- Readiness si liveness probes.
-- Resource requests si limits.
-- Rolling updates si rollback.
-- Containerele aplicatiei ruleaza ca utilizatori non-root.
-- InitContainer pentru configurarea permisiunilor volumului PostgreSQL.
+1. Gazda creeaza o camera virtuala si introduce un nickname.
+2. Aplicatia genereaza un cod unic pentru camera.
+3. Gazda distribuie codul sau linkul camerei.
+4. Participantii acceseaza camera si isi introduc nickname-urile.
+5. Participantii propun filme si completeaza detaliile acestora.
+6. Fiecare participant voteaza un film, avand posibilitatea de a-si modifica votul.
+7. Backend-ul valideaza operatiunile si salveaza datele in PostgreSQL.
+8. Frontend-ul actualizeaza automat rezultatele si progresul votarii.
+9. Gazda inchide votarea, iar aplicatia determina castigatorul.
+10. Gazda poate initia o noua runda de votare.
 
-## 4. Structura proiectului
+### 3.3. Comunicarea dintre componente
 
-```text
-Proiect_CC/
-├── services/
-│   ├── backend/
-│   └── frontend/
-├── helm/
-│   └── popcorn/
-├── observability/
-│   ├── dashboards/
-│   └── queries/
-├── scripts/
-├── docs/
-└── README.md
-```
+Comunicarea dintre frontend si backend se realizeaza prin HTTP REST,
+folosind date in format JSON.
 
-## 5. Cerinte preliminare
+Aceasta abordare permite separarea responsabilitatilor,
+dezvoltarea independenta a componentelor si testarea directa a API-ului.
 
-- Docker
-- Cluster Kubernetes functional
-- kubectl
-- Helm 3
-- Metrics Server
-- Bash
-- Python 3
-- curl
-- StorageClass functional pentru volume persistente
+Nginx serveste fisierele frontend si actioneaza ca reverse proxy,
+directionand cererile API catre serviciul Kubernetes al backend-ului.
 
-Mediul utilizat pentru dezvoltare si testare:
+Backend-ul comunica cu PostgreSQL prin intermediul bibliotecii psycopg2.
 
-- Windows cu WSL2 Ubuntu
-- Docker Desktop
-- Kubernetes integrat in Docker Desktop
+Replicile backend utilizeaza aceeasi baza de date, ceea ce permite
+scalarea orizontala fara dependenta de starea unui singur Pod.
 
-Verificarea mediului:
+Actualizarea datelor in interfata se realizeaza prin polling periodic,
+la fiecare 3 secunde.
 
-```bash
-docker version
-kubectl get nodes
-helm version
-kubectl get storageclass
-```
+### 3.4. Persistenta datelor
 
-## 6. Imagini Docker
+Baza de date gestioneaza urmatoarele entitati:
+
+- `rooms`: camerele virtuale si starea rundelor.
+- `movies`: filmele propuse si detaliile acestora.
+- `room_participants`: participantii inregistrati in camere.
+- `participant_votes`: voturile participantilor.
+
+Datele sunt pastrate intr-un PersistentVolumeClaim de 1 Gi,
+atasat componentei PostgreSQL StatefulSet.
+
+Persistenta permite pastrarea informatiilor dupa repornirea
+sau recrearea Pod-ului PostgreSQL.
+
+Backend-ul utilizeaza tranzactii PostgreSQL pentru gestionarea
+operatiunilor asupra datelor, inclusiv inregistrarea voturilor.
+
+Un initContainer configureaza permisiunile volumului persistent,
+astfel incat procesul PostgreSQL sa poata rula ca utilizator non-root.
+
+## 4. Containerizarea aplicatiei
+
+Frontend-ul si backend-ul dispun fiecare de:
+
+- Dockerfile propriu.
+- Fisier `.dockerignore`.
+- Imagine Docker versionata explicit.
+- Configuratie pentru rularea procesului ca utilizator non-root.
+
+Backend-ul utilizeaza un build multi-stage bazat pe Python 3.11-slim,
+pentru separarea instalarii dependentelor de imaginea runtime.
+
+Frontend-ul utilizeaza o imagine nginx-unprivileged bazata pe Alpine Linux.
+
+Dimensiunile aproximative ale imaginilor construite local:
+
+| Imagine | Dimensiune |
+|---|---|
+| Backend | 170 MB |
+| Frontend | 48.3 MB |
+
+### 4.1. Imagini publicate in registry
 
 Imaginile aplicatiei sunt publicate pe Docker Hub:
 
 - Backend: https://hub.docker.com/r/stefania6/popcorn-backend
 - Frontend: https://hub.docker.com/r/stefania6/popcorn-frontend
 
-Versiunile utilizate:
+Imaginile utilizate in versiunea finala:
 
 ```text
 stefania6/popcorn-backend:1.0.2
@@ -132,21 +155,183 @@ postgres:16-alpine
 Versiunea 1.0.1 este utilizata pentru demonstrarea
 operatiunilor de upgrade si rollback.
 
-### Construirea locala a imaginilor (optional)
+Nu se utilizeaza tag-ul `latest` pentru componentele dezvoltate.
+
+### 4.2. Construirea locala a imaginilor
 
 ```bash
 docker build -t popcorn-backend:1.0.2 ./services/backend
 docker build -t popcorn-frontend:1.0.2 ./services/frontend
 ```
 
-Aplicatia poate fi instalata direct folosind imaginile din Docker Hub,
-fara construirea lor manuala.
+Alternativ, poate fi utilizat scriptul:
 
-## 7. Instalarea infrastructurii de monitorizare
+```bash
+./scripts/build.sh 1.0.2
+```
 
-### Metrics Server
+Construirea locala a imaginilor este optionala.
 
-Daca Metrics Server nu este deja instalat:
+Instalarea standard utilizeaza imaginile publicate pe Docker Hub.
+
+## 5. Configuratia Kubernetes
+
+Aplicatia utilizeaza un namespace dedicat, denumit `popcorn`.
+
+| Resursa | Configuratie |
+|---|---|
+| Frontend Deployment | 1 replica |
+| Backend Deployment | Minimum 2, maximum 6 replici |
+| PostgreSQL StatefulSet | 1 replica |
+| Frontend Service | NodePort, port extern 30080 |
+| Backend Service | ClusterIP, port 8000 |
+| PostgreSQL Service | Headless Service, port 5432 |
+| PersistentVolumeClaim | 1 Gi |
+| ConfigMap | Configuratii nesensibile |
+| Secret | Credențiale PostgreSQL |
+| HPA | Scalare automata backend |
+| ServiceMonitor | Colectarea metricilor |
+| PrometheusRule | Reguli de alertare |
+
+### 5.1. Resource requests si limits
+
+| Componenta | CPU request | CPU limit | Memory request | Memory limit |
+|---|---|---|---|---|
+| Backend | 100m | 300m | 128Mi | 256Mi |
+| Frontend | 50m | 150m | 64Mi | 128Mi |
+| PostgreSQL | 100m | 500m | 128Mi | 512Mi |
+
+### 5.2. Securitate si rezilienta
+
+- Procesele aplicatiei ruleaza ca utilizatori non-root.
+- Privilege escalation este dezactivata pentru containerele aplicatiei.
+- InitContainer-ul PostgreSQL ruleaza temporar ca root pentru configurarea
+  permisiunilor volumului.
+- Credențialele bazei de date sunt furnizate printr-un Secret extern.
+- Parolele nu sunt incluse in repository.
+- Componentele utilizeaza readiness si liveness probes.
+- Backend-ul utilizeaza strategia RollingUpdate.
+- Helm permite revenirea la configuratii si versiuni anterioare.
+- Datele PostgreSQL sunt stocate pe un volum persistent.
+
+Endpoint-uri backend:
+
+| Endpoint | Responsabilitate |
+|---|---|
+| `/health/live` | Verificarea functionarii procesului |
+| `/health/ready` | Verificarea disponibilitatii backend-ului si bazei de date |
+| `/metrics` | Expunerea metricilor Prometheus |
+| `/api/info` | Informatii despre versiune si modul de functionare |
+
+## 6. Configuratia Helm
+
+Chart-ul aplicatiei este disponibil in directorul `helm/popcorn`.
+
+| Fisier sau director | Responsabilitate |
+|---|---|
+| Chart.yaml | Metadatele si versiunea chart-ului |
+| values.yaml | Configuratia implicita |
+| values-demo.yaml | Configuratia normala |
+| values-incident.yaml | Configuratia scenariului de defect |
+| values-v1.0.1.yaml | Configuratia versiunii anterioare |
+| templates/ | Resursele Kubernetes |
+| dashboards/ | Dashboard-ul Grafana |
+| .helmignore | Excluderea fisierelor temporare |
+
+Chart-ul permite configurarea:
+
+- Imaginilor si tag-urilor.
+- Numarului de replici.
+- Resurselor CPU si memorie.
+- Serviciilor si porturilor.
+- Persistentei datelor.
+- Readiness si liveness probes.
+- Configuratiei HPA.
+- Integrarii cu infrastructura de monitorizare.
+- Modului de simulare a defectelor.
+
+## 7. Structura proiectului
+
+```text
+Proiect_CC/
+├── services/
+│   ├── backend/
+│   │   ├── Dockerfile
+│   │   ├── .dockerignore
+│   │   ├── main.py
+│   │   └── requirements.txt
+│   └── frontend/
+│       ├── Dockerfile
+│       ├── .dockerignore
+│       ├── index.html
+│       ├── app.js
+│       ├── style.css
+│       └── nginx.conf
+├── helm/
+│   └── popcorn/
+│       ├── Chart.yaml
+│       ├── values.yaml
+│       ├── values-demo.yaml
+│       ├── values-incident.yaml
+│       ├── values-v1.0.1.yaml
+│       ├── dashboards/
+│       └── templates/
+├── observability/
+│   ├── dashboards/
+│   └── queries/
+├── scripts/
+│   ├── build.sh
+│   ├── load-test.sh
+│   ├── smoke-test.sh
+│   ├── incident.sh
+│   ├── load-test.ps1
+│   └── incident.ps1
+├── docs/
+│   └── architecture.png
+├── .gitignore
+└── README.md
+```
+
+## 8. Cerinte preliminare
+
+- Docker.
+- Cluster Kubernetes functional.
+- kubectl.
+- Helm 3.
+- Bash.
+- Python 3.
+- curl.
+- StorageClass functional.
+
+Mediul utilizat pentru dezvoltare si testare:
+
+- Windows cu WSL2 Ubuntu.
+- Docker Desktop.
+- Kubernetes integrat in Docker Desktop.
+
+Versiuni utilizate in mediul de testare:
+
+- Kubernetes: 1.36.1.
+- Helm: 3.22.2.
+- Metrics Server: 0.9.0.
+- PostgreSQL: 16.
+- Python backend: 3.11.
+- Nginx: 1.27.
+
+Verificarea mediului:
+
+```bash
+docker version
+kubectl get nodes
+helm version
+kubectl get storageclass
+```
+
+## 9. Instalarea infrastructurii de monitorizare
+
+Aceasta etapa este necesara daca infrastructura nu este deja instalata.
+
+### 9.1. Metrics Server
 
 ```bash
 helm repo add metrics-server https://kubernetes-sigs.github.io/metrics-server/
@@ -160,8 +345,8 @@ helm upgrade --install metrics-server \
   --wait --timeout 5m
 ```
 
-Optiunea kubelet-insecure-tls este utilizata pentru mediul local
-Docker Desktop si nu este recomandata pentru productie.
+Optiunea `kubelet-insecure-tls` este utilizata pentru compatibilitatea
+cu mediul local Docker Desktop si nu este recomandata pentru productie.
 
 Verificare:
 
@@ -170,7 +355,7 @@ kubectl top nodes
 kubectl top pods -A
 ```
 
-### Prometheus, Grafana si Alertmanager
+### 9.2. Prometheus, Grafana si Alertmanager
 
 ```bash
 helm repo add prometheus-community \
@@ -187,24 +372,31 @@ helm upgrade --install kube-prometheus-stack \
   --wait --timeout 10m
 ```
 
-Configuratia mountPropagation este utilizata pentru
-compatibilitatea cu mediul Docker Desktop.
+Configuratia `mountPropagation` este utilizata pentru compatibilitatea
+cu mediul Docker Desktop.
+
+Verificare:
 
 ```bash
 kubectl get pods -n monitoring
+helm list -A
 ```
 
-## 8. Instalarea aplicatiei
+## 10. Instalarea aplicatiei
 
-### Crearea namespace-ului
+Comenzile sunt executate din directorul principal al proiectului.
+
+### 10.1. Crearea namespace-ului
+
+Pentru o instalare noua:
 
 ```bash
 kubectl create namespace popcorn
 ```
 
-### Crearea Secret-ului
+### 10.2. Crearea Secret-ului
 
-Pentru o instalare noua, cu o baza de date neinitializata:
+Pentru o baza de date noua, se genereaza local o parola aleatoare:
 
 ```bash
 python3 -c 'import secrets,sys; sys.stdout.write(secrets.token_hex(32))' | \
@@ -213,12 +405,12 @@ kubectl create secret generic popcorn-db-credentials \
   --from-file=DB_PASSWORD=/dev/stdin
 ```
 
-Parola este generata local si nu este inclusa in repository.
+Parola nu este salvata in repository.
 
-Daca exista deja un volum PostgreSQL initializat,
-se reutilizeaza Secret-ul corespunzator acestuia.
+Daca exista deja un volum PostgreSQL initializat, se reutilizeaza
+Secret-ul corespunzator acestuia.
 
-### Validarea chart-ului Helm
+### 10.3. Validarea chart-ului
 
 ```bash
 helm lint ./helm/popcorn
@@ -227,7 +419,7 @@ helm template popcorn ./helm/popcorn \
   -n popcorn > /dev/null
 ```
 
-### Instalarea
+### 10.4. Instalarea folosind imaginile din Docker Hub
 
 ```bash
 helm upgrade --install popcorn ./helm/popcorn \
@@ -236,24 +428,46 @@ helm upgrade --install popcorn ./helm/popcorn \
   --wait --timeout 5m
 ```
 
-### Verificarea resurselor
+### 10.5. Instalarea folosind imaginile locale (optional)
+
+Daca imaginile au fost construite local si sunt disponibile clusterului:
+
+```bash
+helm upgrade --install popcorn ./helm/popcorn \
+  -n popcorn \
+  -f helm/popcorn/values-demo.yaml \
+  --set backend.image.repository=popcorn-backend \
+  --set frontend.image.repository=popcorn-frontend \
+  --wait --timeout 5m
+```
+
+### 10.6. Verificarea resurselor
 
 ```bash
 kubectl get pods,svc,pvc,hpa -n popcorn
+```
+
+```bash
+kubectl get deployments,statefulsets,configmaps,secrets -n popcorn
+```
+
+```bash
 helm list -n popcorn
 ```
 
-## 9. Accesarea aplicatiei
+## 11. Accesarea aplicatiei
 
 Aplicatia este disponibila in mediul Docker Desktop la:
 
 http://localhost:30080
 
-Alternativ, accesul se poate realiza prin port-forward:
+Alternativ, accesul local se poate realiza prin port-forward:
 
 ```bash
 kubectl port-forward -n popcorn svc/frontend 8080:80
 ```
+
+Aplicatia va fi disponibila la:
 
 http://localhost:8080
 
@@ -263,7 +477,7 @@ Verificarea versiunii backend:
 curl http://localhost:30080/api/info
 ```
 
-## 10. Testare functionala
+## 12. Testarea functionala
 
 Testele automate sunt disponibile in scriptul:
 
@@ -271,7 +485,31 @@ Testele automate sunt disponibile in scriptul:
 ./scripts/smoke-test.sh
 ```
 
-Rezultatul obtinut pentru versiunea 1.0.2:
+Pentru utilizarea unui alt port:
+
+```bash
+./scripts/smoke-test.sh http://localhost:8080
+```
+
+### 12.1. Rezultatele testarii
+
+| Nr. | Verificare | Rezultat |
+|---|---|---|
+| 1 | Disponibilitatea backend-ului | PASS |
+| 2 | Crearea camerei | PASS |
+| 3 | Inregistrarea a doi participanti | PASS |
+| 4 | Adaugarea filmelor cu detalii | PASS |
+| 5 | Stergerea unei propuneri | PASS |
+| 6 | Prevenirea duplicarii votului | PASS |
+| 7 | Modificarea votului | PASS |
+| 8 | Blocarea stergerii dupa primul vot | PASS |
+| 9 | Egalitatea si progresul votarii | PASS |
+| 10 | Restrictiile participantilor | PASS |
+| 11 | Inchiderea votarii | PASS |
+| 12 | Determinarea castigatorului | PASS |
+| 13 | Initierea unei runde noi | PASS |
+
+Rezultat final:
 
 - 13 verificari executate.
 - 13 verificari trecute.
@@ -281,32 +519,46 @@ Testarea a fost efectuata atat pe instalarea existenta,
 cat si pe o instalare noua, intr-un namespace separat,
 utilizand o baza de date noua si imaginile din registry.
 
-Scriptul verifica functionalitatile principale, inclusiv
-crearea camerelor, participantii, propunerile, votarea,
-restrictiile, determinarea castigatorului si rundele noi.
+## 13. Observabilitate
 
-## 11. Observabilitate
+Backend-ul expune metrici proprii prin endpoint-ul `/metrics`.
 
-Backend-ul expune metrici Prometheus prin endpoint-ul /metrics.
+Prometheus colecteaza metricile folosind resursa ServiceMonitor.
 
-Metricile principale sunt:
+Chart-ul Helm instaleaza automat resursele necesare integrarii:
 
-- http_requests_total
-- http_errors_total
-- http_request_duration_seconds
-- popcorn_rooms_created_total
-- popcorn_votes_total
+- ServiceMonitor.
+- PrometheusRule.
+- ConfigMap pentru dashboard-ul Grafana.
 
-Dashboard-ul Grafana afiseaza:
+### 13.1. Metrici
 
-- Numarul de cereri pe secunda.
+| Metrica | Descriere |
+|---|---|
+| http_requests_total | Numarul cererilor HTTP |
+| http_errors_total | Numarul erorilor HTTP 5xx |
+| http_request_duration_seconds | Durata cererilor HTTP |
+| popcorn_rooms_created_total | Numarul camerelor create |
+| popcorn_votes_total | Numarul operatiunilor de vot inregistrate |
+
+### 13.2. Dashboard Grafana
+
+Dashboard-ul afiseaza patru vizualizari principale:
+
+- Numarul cererilor pe secunda (RPS).
 - Latenta p95.
 - Rata erorilor HTTP 5xx.
 - Contoarele pentru camere create si voturi inregistrate.
 
-Dashboard-ul este provisionat prin chart-ul Helm.
+Dashboard-ul este disponibil in:
 
-### Accesarea Grafana
+`observability/dashboards/popcorn-dashboard.json`
+
+Copia utilizata pentru provisionarea automata prin Helm este disponibila in:
+
+`helm/popcorn/dashboards/popcorn-dashboard.json`
+
+### 13.3. Accesarea Grafana
 
 ```bash
 kubectl port-forward -n monitoring \
@@ -315,9 +567,9 @@ kubectl port-forward -n monitoring \
 
 http://localhost:3000
 
-Utilizator: admin
+Utilizator: `admin`
 
-Parola este obtinuta local din Secret-ul Kubernetes:
+Parola se obtine local din Secret-ul Kubernetes:
 
 ```bash
 kubectl get secret kube-prometheus-stack-grafana \
@@ -328,7 +580,7 @@ echo
 
 Dashboard: Popcorn in Actiune - Overview (Helm)
 
-### Accesarea Prometheus
+### 13.4. Accesarea Prometheus
 
 ```bash
 kubectl port-forward -n monitoring \
@@ -337,68 +589,159 @@ kubectl port-forward -n monitoring \
 
 http://localhost:9090
 
-### SLI si SLO
+Verificarea regulilor de alertare:
 
-| Indicator | Obiectiv | Rezultat observat |
+http://localhost:9090/alerts
+
+Verificarea target-urilor:
+
+http://localhost:9090/targets
+
+### 13.5. SLI si SLO
+
+SLI 1 reprezinta procentul cererilor HTTP care nu returneaza
+erori de tip 5xx.
+
+SLI 2 reprezinta latenta p95 a cererilor HTTP.
+
+Obiectivul este ca, intr-o fereastra de evaluare de 5 minute,
+minimum 99% dintre cereri sa nu returneze erori 5xx,
+iar latenta p95 sa ramana sub 500 ms.
+
+| Indicator | SLO | Rezultat observat |
 |---|---|---|
-| Rata cererilor fara erori 5xx | Minimum 99% | 100% |
+| Cereri fara erori HTTP 5xx | Minimum 99% | 100% |
 | Latenta p95 | Sub 500 ms | Aproximativ 9.65 ms |
 
-Indicatorii sunt calculati folosind o fereastra de 5 minute.
-Rezultatele reprezinta valorile observate in timpul testarii
-si pot varia in functie de trafic si resursele disponibile.
+Rezultatele reprezinta valorile observate la momentul evaluarii
+metricilor si pot varia in functie de trafic si resurse.
 
 Interogarile PromQL sunt disponibile in:
 
-observability/queries/sli-slo.promql
+`observability/queries/sli-slo.promql`
 
-### Reguli de alertare
+### 13.6. Reguli de alertare
 
-- PopcornHighErrorRate: rata erorilor HTTP 5xx depaseste
-  5% pentru 30 de secunde.
-- PopcornHighLatencyP95: latenta p95 depaseste
-  500 ms pentru un minut.
+| Alerta | Conditie | Durata | Severitate |
+|---|---|---|---|
+| PopcornHighErrorRate | Rata erorilor 5xx depaseste 5% | 30 secunde | critical |
+| PopcornHighLatencyP95 | Latenta p95 depaseste 500 ms | 1 minut | warning |
 
-Regulile sunt configurate prin resursa PrometheusRule.
+Regulile sunt disponibile in:
 
-## 12. Autoscaling
+`helm/popcorn/templates/prometheusrule.yaml`
 
-Backend-ul utilizeaza Horizontal Pod Autoscaler:
+### 13.7. Investigarea incidentelor
+
+Logurile backend:
+
+```bash
+kubectl logs -n popcorn -l app=backend \
+  --all-containers=true --tail=50
+```
+
+Logurile frontend:
+
+```bash
+kubectl logs -n popcorn deployment/frontend --tail=50
+```
+
+Logurile PostgreSQL:
+
+```bash
+kubectl logs -n popcorn postgres-0 -c postgres --tail=50
+```
+
+Evenimentele Kubernetes:
+
+```bash
+kubectl get events -n popcorn --sort-by=.lastTimestamp
+```
+
+Logurile, metricile si evenimentele permit investigarea problemelor
+de disponibilitate, conectivitate si pornire a componentelor.
+
+## 14. Autoscaling
+
+Backend-ul utilizeaza Horizontal Pod Autoscaler,
+bazat pe consumul CPU furnizat de Metrics Server.
+
+Configuratie:
 
 - Minimum: 2 replici.
 - Maximum: 6 replici.
-- Prag CPU: 50% din CPU request.
+- CPU request: 100m.
+- Prag de utilizare CPU: 50%.
 
-Generarea traficului:
+### 14.1. Generarea traficului
 
 ```bash
 ./scripts/load-test.sh http://localhost:30080/api/info 300 20
 ```
 
-Monitorizarea scalarii, intr-un terminal separat:
+Parametrii reprezinta:
+
+- URL-ul testat.
+- Durata testului: 300 secunde.
+- Numarul workerilor paraleli: 20.
+
+### 14.2. Monitorizarea scalarii
+
+Intr-un terminal separat:
 
 ```bash
 kubectl get hpa -n popcorn -w
 ```
 
 ```bash
+kubectl get pods -n popcorn
+```
+
+```bash
 kubectl top pods -n popcorn
 ```
 
-In timpul testarii s-a observat cresterea numarului
-de replici de la 2 la 4 si ulterior la 6.
+### 14.3. Rezultatele observate
 
-Dupa reducerea traficului, numarul replicilor scade
-automat, respectand perioada de stabilizare a HPA.
+| Etapa | Utilizare CPU | Replici backend |
+|---|---|---|
+| Initial | 3% | 2 |
+| Cresterea traficului | 192% | 2 |
+| Activarea scalarii | 143% | 4 |
+| Continuarea traficului | 99% | 6 |
+| Reducerea traficului | 21% | 6 |
+| Revenirea la trafic redus | 3% | 6 |
 
-## 13. Scenariu controlat de defect
+Dupa oprirea generatorului de trafic, utilizarea CPU scade,
+iar HPA reduce ulterior numarul replicilor pana la limita minima,
+respectand perioada de stabilizare.
 
-Aplicatia implementeaza un mod de simulare a erorilor HTTP 500.
+Testul demonstreaza adaptarea capacitatii backend-ului la trafic.
 
-Activarea incidentului:
+## 15. Scenariu controlat de defect
+
+Aplicatia permite simularea controlata a erorilor HTTP 500.
+
+Defectul este configurat prin variabila de mediu `FAULT_MODE`
+si poate fi activat fara modificarea codului sursa sau reconstruirea
+imaginilor Docker.
+
+Configuratii utilizate:
+
+- `values-incident.yaml`: defect activat.
+- `values-demo.yaml`: functionare normala.
+
+### 15.1. Activarea incidentului
 
 ```bash
 ./scripts/incident.sh on
+```
+
+Verificarea configuratiei:
+
+```bash
+kubectl exec -n popcorn deployment/backend -- \
+  printenv FAULT_MODE APP_VERSION
 ```
 
 Generarea traficului:
@@ -407,27 +750,52 @@ Generarea traficului:
 ./scripts/load-test.sh http://localhost:30080/api/info 120 5
 ```
 
-Comportament asteptat:
+### 15.2. Comportamentul asteptat
 
 - O parte dintre cereri returneaza HTTP 500.
+- Aproximativ 60% dintre cererile eligibile sunt afectate.
 - Rata erorilor creste in Grafana.
 - Alerta PopcornHighErrorRate devine FIRING in Prometheus.
+- Aplicatia ramane partial disponibila.
 
-In timpul testarii s-a observat o rata a erorilor
-de aproximativ 67%, iar alerta a devenit FIRING.
-
-Dezactivarea incidentului:
+### 15.3. Dezactivarea incidentului
 
 ```bash
 ./scripts/incident.sh off
 ```
 
-Dupa revenirea la configuratia normala si expirarea ferestrei
-de evaluare, alerta revine in starea INACTIVE.
+Verificarea revenirii:
 
-## 14. Upgrade si rollback
+```bash
+curl http://localhost:30080/api/info
+```
 
-Pentru demonstrarea instalarii versiunii 1.0.1 se utilizeaza:
+```bash
+./scripts/smoke-test.sh
+```
+
+### 15.4. Rezultatele testarii
+
+In timpul demonstratiei au fost observate:
+
+- Cresterea ratei erorilor HTTP 5xx la aproximativ 67%.
+- Activarea alertei PopcornHighErrorRate in starea FIRING.
+- Mentinerea partiala a disponibilitatii serviciului,
+  prin coexistenta raspunsurilor HTTP 200 si HTTP 500.
+- Revenirea la configuratia normala dupa dezactivarea defectului.
+- Revenirea alertei in starea INACTIVE.
+
+Scenariul demonstreaza detectarea incidentului prin observabilitate
+si recuperarea controlata a aplicatiei.
+
+## 16. Upgrade si rollback
+
+Pentru demonstrarea gestionarii versiunilor sunt utilizate
+versiunile 1.0.1 si 1.0.2 ale aplicatiei.
+
+### 16.1. Instalarea versiunii anterioare
+
+Dupa pregatirea namespace-ului si Secret-ului:
 
 ```bash
 helm upgrade --install popcorn ./helm/popcorn \
@@ -436,7 +804,13 @@ helm upgrade --install popcorn ./helm/popcorn \
   --wait --timeout 5m
 ```
 
-Upgrade la versiunea 1.0.2:
+Verificare:
+
+```bash
+curl http://localhost:30080/api/info
+```
+
+### 16.2. Upgrade la versiunea finala
 
 ```bash
 helm upgrade popcorn ./helm/popcorn \
@@ -445,45 +819,163 @@ helm upgrade popcorn ./helm/popcorn \
   --wait --timeout 5m
 ```
 
-Verificarea versiunii:
+Verificare:
+
+```bash
+kubectl rollout status deployment/backend -n popcorn
+kubectl rollout status deployment/frontend -n popcorn
+```
 
 ```bash
 curl http://localhost:30080/api/info
 ```
 
-Verificarea istoricului:
+```bash
+./scripts/smoke-test.sh
+```
+
+### 16.3. Istoricul Helm
 
 ```bash
 helm history popcorn -n popcorn
 ```
 
-Rollback:
+### 16.4. Rollback
 
 ```bash
-helm rollback popcorn NUMAR_REVIZIE -n popcorn \
+helm rollback popcorn NUMAR_REVIZIE \
+  -n popcorn \
   --wait --timeout 5m
 ```
 
-NUMAR_REVIZIE se inlocuieste cu numarul reviziei dorite
-din istoricul Helm.
+NUMAR_REVIZIE se inlocuieste cu numarul reviziei corespunzatoare
+versiunii anterioare, obtinut din istoricul Helm.
 
-Rollback-ul Helm restaureaza configuratia si imaginile
-aplicatiei, nu si continutul bazei de date.
+Verificare:
 
-## 15. Dezinstalare
+```bash
+curl http://localhost:30080/api/info
+helm history popcorn -n popcorn
+```
+
+Rollback-ul Helm restaureaza configuratia si imaginile aplicatiei,
+nu si continutul bazei de date.
+
+Operatiunile de upgrade si rollback au fost testate.
+Se recomanda evitarea modificarilor de date in timpul tranzitiei
+intre versiuni.
+
+## 17. Dezinstalare
 
 ```bash
 helm uninstall popcorn -n popcorn
 ```
 
+Verificare:
+
+```bash
+helm list -n popcorn
+kubectl get pods,svc,pvc -n popcorn
+```
+
 Dezinstalarea release-ului nu elimina automat volumul persistent
 PostgreSQL si Secret-ul creat separat.
 
-Pentru eliminarea completa a mediului, inclusiv a datelor:
+Pentru eliminarea completa a mediului:
 
 ```bash
 kubectl delete namespace popcorn
 ```
 
-Atentie: ultima comanda elimina inclusiv datele persistente
-asociate namespace-ului.
+Atentie: aceasta comanda elimina resursele namespace-ului,
+inclusiv PVC-ul, si poate conduce la pierderea datelor persistente.
+
+Infrastructura de monitorizare din namespace-ul `monitoring`
+ramane disponibila.
+
+## 18. Scenariul demonstratiei finale
+
+Clusterul Kubernetes, Metrics Server si infrastructura
+Prometheus/Grafana sunt pregatite anterior demonstratiei.
+
+La inceputul demonstratiei, aplicatia nu este instalata
+in namespace-ul utilizat pentru evaluare.
+
+Etapele demonstratiei:
+
+1. Prezentarea arhitecturii si fluxului functional.
+2. Validarea chart-ului prin helm lint si helm template.
+3. Instalarea aplicatiei prin Helm.
+4. Verificarea Pod-urilor, serviciilor si volumelor.
+5. Demonstrarea unui flux functional complet.
+6. Prezentarea metricilor si dashboard-ului Grafana.
+7. Evaluarea SLI, SLO si a regulilor de alertare.
+8. Generarea traficului si demonstrarea HPA.
+9. Activarea defectului si revenirea aplicatiei.
+10. Upgrade la versiunea 1.0.2.
+11. Verificarea istoricului Helm.
+12. Rollback la versiunea anterioara.
+13. Dezinstalarea aplicatiei.
+
+Pentru demonstrarea upgrade-ului, instalarea initiala se poate realiza
+folosind profilul versiunii 1.0.1.
+
+Testele automate complete pentru functionalitatile finale si
+scenariul de incident se executa pe versiunea 1.0.2.
+Revenirea la versiunea anterioara se realizeaza pe baza istoricului Helm.
+
+## 19. Limitari
+
+- Aplicatia nu utilizeaza conturi autentificate permanente.
+- Identitatea participantilor este asociata unui identificator
+  gestionat in browser.
+- Posterele filmelor sunt furnizate optional prin URL.
+- Actualizarea interfetei utilizeaza polling, nu WebSockets.
+- PostgreSQL utilizeaza o singura replica, fara configuratie
+  de disponibilitate ridicata.
+- Contoarele Prometheus se pot reseta la repornirea Pod-urilor.
+- Aplicatia a fost dezvoltata si testata intr-un cluster Kubernetes local.
+- Accesul prin NodePort si port-forward este destinat mediului de testare.
+
+## 20. Contributii
+
+Contributii individuale:
+
+Marin Stefania-Florentina:
+- Dezvoltarea backend-ului.
+- Configurarea mediului Kubernetes si Helm.
+- Containerizarea, versionarea si publicarea imaginilor Docker.
+- Configurarea resurselor Kubernetes, persistentei si securitatii.
+- Integrarea si testarea observabilitatii cu Prometheus si Grafana.
+- Testarea autoscaling-ului, SLI/SLO si a scenariului controlat de defect.
+- Automatizarea testarii si validarea instalarii de la zero.
+
+
+Purdel Richard-Iulian:
+- Dezvoltarea frontend-ului.
+- Configurarea mediului Docker.
+- Containerizarea aplicatiei.
+- Configurarea observabilitatii si autoscaling-ului.
+- Implementarea scenariului controlat de defect.
+
+Contributii comune:
+- Proiectarea arhitecturii.
+- Integrarea componentelor.
+- Testarea si validarea aplicatiei.
+- Pregatirea demonstratiei finale.
+- Elaborarea documentatiei tehnice si pregatirea proiectului pentru predare.
+
+
+## 21. Concluzii
+
+Proiectul Popcorn in Actiune demonstreaza dezvoltarea si operarea
+unei aplicatii cloud-native containerizate, cu o arhitectura distribuita,
+persistenta datelor, configurare prin Helm, autoscaling si observabilitate.
+
+Instalarea de la zero a fost validata utilizand imaginile publicate in
+registry si o baza de date noua.
+
+Testarea functionala a versiunii finale a obtinut rezultatul 13/13.
+
+Au fost demonstrate scalarea automata, detectarea unui incident,
+revenirea la functionarea normala, upgrade-ul si rollback-ul aplicatiei.
